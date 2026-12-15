@@ -1,0 +1,27 @@
+name: build-ota
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ota-src/COMPLETE'
+      - '.github/workflows/build-ota.yml'
+permissions:
+  contents: write
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode firmware bins
+        run: |
+          cat ota-src/xiaozhi.b64.* | base64 -d > xiaozhi.bin
+          cat ota-src/assets.b64.* | base64 -d > generated_assets.bin
+          sha256sum xiaozhi.bin generated_assets.bin
+          ls -l xiaozhi.bin generated_assets.bin
+      - name: Commit bins
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add xiaozhi.bin generated_assets.bin
+          git diff --cached --quiet || git commit -m "OTA bins facegif29 [skip ci]"
+          git push
